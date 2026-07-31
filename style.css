@@ -227,6 +227,34 @@ input[type="text"], textarea {
 .editor-bg-row { min-height: 32px; }
 .error-line { background-color: rgba(229, 68, 68, 0.2); margin: 0 -10px;}
 
+.editor-footer {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #f7f7f7;
+    border-top: 1px solid #ccc;
+    padding: 8px 10px;
+    gap: 10px;
+    flex-shrink: 0;
+}
+.editor-scroll-btn {
+    flex: 1;
+    background-color: #fff;
+    color: #333;
+    border: 1px solid #b0b0b0;
+    border-radius: 4px;
+    font-size: 18px;
+    font-weight: bold;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.editor-scroll-btn:active {
+    background-color: #e0e0e0;
+}
+
 /* =========================================================================
    5. 問題一覧画面の設定
 ========================================================================= */
@@ -274,8 +302,10 @@ input[type="text"], textarea {
 
 .single-edit-textarea {
     font-size: 16px;
-    min-height: 20px;
-    line-height: 1.4;
+    min-height: 46px;
+    line-height: 1.5;
+    padding: 10px;
+    box-sizing: border-box;
     resize: none;
     overflow: hidden;
 }
@@ -341,4 +371,22 @@ input[type="text"], textarea {
     width: 100%; max-width: 300px; padding: 10px; background-color: #fff;
     color: #333; border: 2px solid #ccc; border-radius: 0; font-size: 16px;
     cursor: pointer; text-align: center;
+}
+.menu-item-btn {
+    width: 100%;
+    background-color: #fff;
+    color: #333;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    box-sizing: border-box;
+}
+.menu-item-btn:active {
+    background-color: #eee;
 }

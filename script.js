@@ -35,10 +35,10 @@ window.onload = function() {
 
 function saveQuizzesToStorage() {
     const dataString = JSON.stringify(savedQuizzes);
-    
+   
     // 1. まずは今まで通り、スマホ本体（ローカル）に保存
     localStorage.setItem('myQuizSets', dataString);
-    
+   
     // 2. もしログインしていれば、クラウドにも自動で同期する
     if (window.syncToCloud) {
         window.syncToCloud(dataString);
@@ -91,8 +91,13 @@ function parseRawText(text, delimiter) {
     return { words: newWords, hasError, errorLines };
 }
 
-function rebuildRawText(words, delimiter) {
-    const sep = delimiter ? delimiter : ' ';
+function rebuildRawText(words, delimiter, oldRawText = "") {
+    let sep = delimiter;
+    if (!sep) {
+        const fwCount = (oldRawText.match(/ /g) || []).length;
+        const hwCount = (oldRawText.match(/ /g) || []).length;
+        sep = (fwCount > 0 && fwCount >= hwCount) ? ' ' : ' ';
+    }
     return words.map(w => `${w.q}${sep}${w.a.join(sep)}`).join('\n');
 }
 
@@ -225,7 +230,7 @@ document.getElementById('bulkDeleteQuizBtn').onclick = () => {
 
 document.getElementById('bulkCopyQuizBtn').onclick = () => {
     if (selectedQuizIds.length === 0) { alert('選択されていません。'); return; }
-    
+   
     selectedQuizIds.forEach(id => {
         const target = savedQuizzes.find(q => q.id === id);
         if (target) {
@@ -339,7 +344,7 @@ function updateOrderFromDOM(listId, arrayRef) {
         if (item) newArr.push(item);
     });
     if (arrayRef === savedQuizzes) { savedQuizzes = newArr; saveQuizzesToStorage(); }
-    if (arrayRef === editingQuiz?.words) { editingQuiz.words = newArr; editingQuiz.rawText = rebuildRawText(newArr, editingQuiz.delimiter); saveQuizzesToStorage(); }
+    if (arrayRef === editingQuiz?.words) { editingQuiz.words = newArr; editingQuiz.rawText = rebuildRawText(newArr, editingQuiz.delimiter, editingQuiz.rawText); saveQuizzesToStorage(); }
 }
 
 /* =========================================================================
@@ -356,7 +361,7 @@ document.getElementById('editQuizBtn').addEventListener('click', function() {
     currentTextAlign = editingQuiz.textAlign || 'center';
     updateAlignUI();
    
-    tempRawText = editingQuiz.rawText || rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+    tempRawText = editingQuiz.rawText || rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
     currentErrorLines = []; // エラー状態の初期化
     showScreen('editScreen');
 });
@@ -381,10 +386,10 @@ document.getElementById('saveEditBtn').addEventListener('click', function() {
    
     // 「保存する」が押されたタイミングのみで厳格なエラー判定を行う
     const parsed = parseRawText(tempRawText, delimiterInput);
-    if (parsed.hasError) { 
-        alert('設定された区切り文字で区切られていない問題があります。'); 
+    if (parsed.hasError) {
+        alert('設定された区切り文字で区切られていない問題があります。');
         currentErrorLines = parsed.errorLines; // エラー行を記憶
-        return; 
+        return;
     }
 
     currentErrorLines = []; // エラーなし
@@ -411,7 +416,7 @@ document.getElementById('saveEditBtn').addEventListener('click', function() {
             }
             return nw;
         });
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+        editingQuiz.rawText = tempRawText;
         originalQuizWords = editingQuiz.words;
     } else {
         savedQuizzes.unshift({
@@ -460,6 +465,16 @@ document.getElementById('cancelEditorBtn').addEventListener('click', () => {
     document.body.style.top = '';
     document.body.style.width = '';
     window.scrollTo(0, scrollPosition);
+});
+
+document.getElementById('scrollToTopBtn').addEventListener('click', () => {
+    edTa.scrollTop = 0;
+    edBg.scrollTop = 0;
+});
+
+document.getElementById('scrollToBottomBtn').addEventListener('click', () => {
+    edTa.scrollTop = edTa.scrollHeight;
+    edBg.scrollTop = edBg.scrollHeight;
 });
 
 edTa.addEventListener('input', () => syncEditorBackground([])); // 入力中はエラーを一旦クリア
@@ -632,7 +647,7 @@ function renderQuestionList() {
             deleteBtn.onclick = () => {
                 if (confirm(`この問題を削除しますか？`)) {
                     editingQuiz.words = editingQuiz.words.filter(item => item.id !== w.id);
-                    editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+                    editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
                     originalQuizWords = editingQuiz.words;
                     saveQuizzesToStorage();
                     renderQuestionList();
@@ -649,7 +664,8 @@ function renderQuestionList() {
 
 function autoResizeTextarea(el) {
     el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 'px';
+    const borderHeight = (el.offsetHeight - el.clientHeight) || 4;
+    el.style.height = (el.scrollHeight + borderHeight) + 'px';
 }
 
 function openSingleEdit(word) {
@@ -663,10 +679,16 @@ function openSingleEdit(word) {
    
     showScreen('singleWordEditScreen');
    
-    setTimeout(() => {
+    const resizeBoth = () => {
         autoResizeTextarea(qInput);
         autoResizeTextarea(aInput);
-    }, 0);
+    };
+
+    resizeBoth();
+    requestAnimationFrame(() => {
+        resizeBoth();
+        setTimeout(resizeBoth, 10);
+    });
 }
 
 document.getElementById('singleQInput').addEventListener('keydown', function(e) {
@@ -719,7 +741,7 @@ document.getElementById('saveSingleEditBtn').addEventListener('click', () => {
     const target = editingQuiz.words.find(w => w.id === editingWordId);
     if (target) {
         target.q = q; target.a = aArr;
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
         originalQuizWords = editingQuiz.words;
         saveQuizzesToStorage();
         renderQuizList();
@@ -734,7 +756,7 @@ document.getElementById('bulkDeleteWordBtn').onclick = () => {
     if (selectedWordIds.length === 0) { alert('選択されていません。'); return; }
     if (confirm(`選択した ${selectedWordIds.length} 問の問題を削除しますか？`)) {
         editingQuiz.words = editingQuiz.words.filter(w => !selectedWordIds.includes(w.id));
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
         originalQuizWords = editingQuiz.words;
         saveQuizzesToStorage();
         renderQuizList();
@@ -805,11 +827,11 @@ function executeBulkMove(targetQuizId) {
         }
     });
 
-    targetQuiz.rawText = rebuildRawText(targetQuiz.words, targetQuiz.delimiter);
+    targetQuiz.rawText = rebuildRawText(targetQuiz.words, targetQuiz.delimiter, targetQuiz.rawText);
 
     if (currentBulkMode === 'move') {
         editingQuiz.words = editingQuiz.words.filter(w => !selectedWordIds.includes(w.id));
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter);
+        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
     }
 
     originalQuizWords = editingQuiz.words;
@@ -1095,8 +1117,35 @@ document.getElementById('backBtn').addEventListener('click', () => {
 /* =========================================================================
    8. メニュー画面制御
 ========================================================================= */
-document.getElementById('menuBtn').addEventListener('click', () => { document.getElementById('menuModal').style.display = 'block'; });
-document.getElementById('closeMenuBtn').addEventListener('click', () => { document.getElementById('menuModal').style.display = 'none'; });
+let isMenuSubScreen = false;
+
+document.getElementById('menuBtn').addEventListener('click', () => {
+    isMenuSubScreen = false;
+    document.getElementById('menuMainArea').style.display = 'block';
+    document.getElementById('authDetailsArea').style.display = 'none';
+    document.getElementById('menuTitleSpan').textContent = 'メニュー';
+    document.getElementById('menuModal').style.display = 'block';
+});
+
+document.getElementById('closeMenuBtn').addEventListener('click', () => {
+    if (isMenuSubScreen) {
+        // サブ画面にいるときはトップメニューに戻る
+        isMenuSubScreen = false;
+        document.getElementById('authDetailsArea').style.display = 'none';
+        document.getElementById('menuMainArea').style.display = 'block';
+        document.getElementById('menuTitleSpan').textContent = 'メニュー';
+    } else {
+        // ルートメニューにいるときはメニュー自体を閉じる
+        document.getElementById('menuModal').style.display = 'none';
+    }
+});
+
+document.getElementById('authToggleBtn').addEventListener('click', () => {
+    isMenuSubScreen = true;
+    document.getElementById('menuMainArea').style.display = 'none';
+    document.getElementById('authDetailsArea').style.display = 'block';
+    document.getElementById('menuTitleSpan').textContent = 'アカウント登録・ログイン';
+});
 
 function shuffleArray(array) {
     for (let i = array.length - 1; i > 0; i--) {

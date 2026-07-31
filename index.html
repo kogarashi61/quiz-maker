@@ -23,27 +23,34 @@
     <div id="menuModal" class="full-screen-menu" style="display: none;">
         <div class="menu-header">
             <button id="closeMenuBtn" class="icon-btn">&lt;</button>
-            <span style="flex:1; text-align: center; font-weight: bold;">メニュー</span>
+            <span id="menuTitleSpan" style="flex:1; text-align: center; font-weight: bold;">メニュー</span>
             <div style="width: 44px;"></div>
         </div>
         <div class="menu-body">
+            <div id="menuMainArea" style="width: 100%; max-width: 500px; padding: 0 15px; box-sizing: border-box;">
+                <button id="authToggleBtn" class="menu-item-btn">
+                    <span>アカウント登録・ログイン</span>
+                    <span style="color: #888;">&gt;</span>
+                </button>
+            </div>
             
-            <div id="authSection" style="width: 100%; max-width: 300px; text-align: left;">
-                <label style="display:block; margin-bottom:5px; font-weight:bold;">メールアドレス</label>
-                <input type="email" id="authEmail" placeholder="example@email.com" style="width: 100%; margin-bottom: 15px; padding: 8px;">
-                
-                <label style="display:block; margin-bottom:5px; font-weight:bold;">パスワード</label>
-                <input type="password" id="authPassword" placeholder="6文字以上" style="width: 100%; margin-bottom: 25px; padding: 8px;">
-                
-                <button id="accountRegisterBtn" class="menu-large-btn" style="margin-bottom: 15px;">新規登録</button>
-                <button id="accountLoginBtn" class="menu-large-btn" style="background-color: #fff;">ログイン</button>
-            </div>
+            <div id="authDetailsArea" style="display: none; width: 100%; max-width: 300px;">
+                <div id="authSection" style="width: 100%; text-align: left;">
+                    <label style="display:block; margin-bottom:5px; font-weight:bold;">メールアドレス</label>
+                    <input type="email" id="authEmail" placeholder="example@email.com" style="width: 100%; margin-bottom: 15px; padding: 8px;">
+                   
+                    <label style="display:block; margin-bottom:5px; font-weight:bold;">パスワード</label>
+                    <input type="password" id="authPassword" placeholder="6文字以上" style="width: 100%; margin-bottom: 25px; padding: 8px;">
+                   
+                    <button id="accountRegisterBtn" class="menu-large-btn" style="margin-bottom: 15px;">新規登録</button>
+                    <button id="accountLoginBtn" class="menu-large-btn" style="background-color: #fff;">ログイン</button>
+                </div>
 
-            <div id="loggedInSection" style="display: none; width: 100%; max-width: 300px; text-align: center;">
-                <p id="userEmailDisplay" style="margin-bottom: 30px; font-weight: bold; color: #555;"></p>
-                <button id="logoutBtn" class="secondary-btn" style="width: 100%; padding: 15px; border-radius: 8px;">ログアウト</button>
+                <div id="loggedInSection" style="display: none; width: 100%; text-align: center;">
+                    <p id="userEmailDisplay" style="margin-bottom: 30px; font-weight: bold; color: #555;"></p>
+                    <button id="logoutBtn" class="secondary-btn" style="width: 100%; padding: 15px; border-radius: 8px;">ログアウト</button>
+                </div>
             </div>
-
         </div>
     </div>
 
@@ -56,6 +63,10 @@
         <div class="editor-container">
             <div id="editorBg" class="editor-bg"></div>
             <textarea id="editorTextarea" class="editor-textarea" placeholder="問題と解答の間に区切り文字を入れて入力&#13;&#10;例：&#13;&#10;win 勝つ&#13;&#10;lose 負ける 失う"></textarea>
+        </div>
+        <div class="editor-footer">
+            <button id="scrollToTopBtn" class="editor-scroll-btn">∧</button>
+            <button id="scrollToBottomBtn" class="editor-scroll-btn">∨</button>
         </div>
     </div>
 
@@ -248,7 +259,7 @@
                         // スマホ本体のデータ（localData）が空っぽ（履歴削除直後など）の場合、またはクラウドのデータと中身が違う場合、自動的に上書きして復元
                         if (cloudData && cloudData !== localData) {
                             localStorage.setItem('myQuizSets', cloudData);
-                            
+                           
                             // データを読み込み直して、一覧画面を即座に最新状態に書き換える
                             if (typeof loadQuizzesFromStorage === 'function' && typeof renderQuizList === 'function') {
                                 loadQuizzesFromStorage();
@@ -302,7 +313,7 @@
         // 外部ファイル（script.js）から呼び出せる自動保存関数
         window.syncToCloud = async (localDataString) => {
             if (!currentUser) return; // ログインしていなければ何もしない（ローカル保存のみ）
-            
+           
             try {
                 // クラウドのデータベースを裏で上書きする
                 await setDoc(doc(db, "users", currentUser.uid), {
