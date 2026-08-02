@@ -238,17 +238,10 @@ input[type="text"], textarea {
     flex-shrink: 0;
 }
 .editor-scroll-btn {
-    flex: 1;
-    background-color: #fff;
+    background-color: rgba(0,0,0,0);
     color: #333;
-    border: 1px solid #b0b0b0;
-    border-radius: 4px;
     font-size: 18px;
     font-weight: bold;
-    height: 38px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     cursor: pointer;
 }
 .editor-scroll-btn:active {
