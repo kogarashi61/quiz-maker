@@ -16,7 +16,7 @@
 
     <link rel="stylesheet" href="style.css">
     <link rel="apple-touch-icon" href="./quiz-maker-180.png">
-    <link rel="manifest" href="/manifest.json">
+    <link rel="manifest" href="./manifest.json">
 </head>
 <body>
 
@@ -32,6 +32,10 @@
                     <span>アカウント登録・ログイン</span>
                     <span style="color: #888;">&gt;</span>
                 </button>
+                <a href="https://docs.google.com/forms/d/e/1FAIpQLSfcKIzevwBcyftNeBwS-3Z4qTT54qwHF1Of0RQxAj49TbinZg/viewform" target="_blank" rel="noopener noreferrer" class="menu-item-btn" style="text-decoration: none; margin-top: 10px;">
+                    <span>ご意見・お問い合わせ</span>
+                    <span style="color: #888;">&gt;</span>
+                </a>
             </div>
             
             <div id="authDetailsArea" style="display: none; width: 100%; max-width: 300px;">
@@ -157,8 +161,8 @@
             <h3 id="question">問題</h3>
 
             <div id="resultStats" style="display: none; font-size: 18px; font-weight: bold; margin-bottom: 20px;">
-                <p id="correctCountDisplay" style="color: #4CAF50; margin: 5px 0;"></p>
-                <p id="incorrectCountDisplay" style="color: #f44336; margin: 5px 0 -46px;"></p>
+                <p id="correctCountDisplay" style="color: #85c1a5; margin: 5px 0;"></p> <!--緑-->
+                <p id="incorrectCountDisplay" style="color: #e54444; margin: 5px 0 -46px;"></p> <!--赤-->
             </div>
            
             <div id="correctAnswerDisplay" class="answer-display"></div>
@@ -180,15 +184,40 @@
     </div>
 
     <div id="questionListScreen" class="container" style="display: none; position: relative;">
-        <button id="qlHeaderBackBtn" class="fixed-back-btn">&lt;</button>
-       
-        <div style="position: absolute; top: 38px; right: 0; z-index: 100; display: flex; gap: 6px;">
-            <button id="qlFilterMistakeBtn" class="header-btn">×</button>
+        <div id="qlFixedHeader" class="ql-fixed-header">
+            <div class="ql-header-top">
+                <button id="qlHeaderBackBtn" class="icon-btn">&lt;</button>
+                <span style="flex:1; text-align: center; font-weight: bold;">問題一覧</span>
+                <div style="width: 44px;"></div>
+            </div>
+            <div class="ql-search-row">
+                <div class="ql-search-box">
+                    <svg class="ql-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="qlSearchInput" class="ql-search-input" placeholder="検索" autocomplete="off">
+                </div>
+                <div class="ql-filter-wrapper">
+                    <button id="qlFilterMistakeBtn" class="ql-filter-btn" type="button" aria-label="絞り込み">
+                        <svg class="ql-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+                        </svg>
+                    </button>
+                    <div id="qlFilterPopup" class="ql-filter-popup" style="display: none;">
+                        <button id="qlFilterMistakeOption" class="ql-filter-option" type="button">
+                            <span id="qlFilterCheck" class="ql-filter-check" style="visibility: hidden;">✓</span>
+                            <span>間違えた問題</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
             <button id="qlToggleReorderBtn" class="header-edit-btn">編集</button>
         </div>
-       
-        <h2 style="margin-top: 0;">問題一覧</h2>
-        <div id="qlList" style="margin-top: 42px;"></div>
+        <div id="qlList"></div>
        
         <div id="qlActionBar" class="action-bar" style="display: none;">
             <button id="bulkDeleteWordBtn" class="danger-btn">削除</button>
@@ -241,7 +270,6 @@
 
         let currentUser = null;
 
-        // ログイン状態の監視（画面の切り替え ＋ 自動ログイン・手動ログイン時の自動データ同期）
         onAuthStateChanged(auth, async (user) => {
             currentUser = user;
             if (user) {
@@ -250,17 +278,14 @@
                 document.getElementById('userEmailDisplay').textContent = user.email + ' でログイン中';
 
                 try {
-                    // クラウド（Firestore）からデータを取ってくる
                     const docSnap = await getDoc(doc(db, "users", user.uid));
                     if (docSnap.exists()) {
                         const cloudData = docSnap.data().quizData;
                         const localData = localStorage.getItem('myQuizSets');
 
-                        // スマホ本体のデータ（localData）が空っぽ（履歴削除直後など）の場合、またはクラウドのデータと中身が違う場合、自動的に上書きして復元
                         if (cloudData && cloudData !== localData) {
                             localStorage.setItem('myQuizSets', cloudData);
                            
-                            // データを読み込み直して、一覧画面を即座に最新状態に書き換える
                             if (typeof loadQuizzesFromStorage === 'function' && typeof renderQuizList === 'function') {
                                 loadQuizzesFromStorage();
                                 renderQuizList();
@@ -280,7 +305,6 @@
             }
         });
 
-        // 新規登録
         document.getElementById('accountRegisterBtn').addEventListener('click', async () => {
             const email = document.getElementById('authEmail').value.trim();
             const password = document.getElementById('authPassword').value.trim();
@@ -293,7 +317,6 @@
             }
         });
 
-        // ログイン
         document.getElementById('accountLoginBtn').addEventListener('click', async () => {
             const email = document.getElementById('authEmail').value.trim();
             const password = document.getElementById('authPassword').value.trim();
@@ -305,17 +328,14 @@
             }
         });
 
-        // ログアウト
         document.getElementById('logoutBtn').addEventListener('click', async () => {
             await signOut(auth);
         });
 
-        // 外部ファイル（script.js）から呼び出せる自動保存関数
         window.syncToCloud = async (localDataString) => {
-            if (!currentUser) return; // ログインしていなければ何もしない（ローカル保存のみ）
+            if (!currentUser) return;
            
             try {
-                // クラウドのデータベースを裏で上書きする
                 await setDoc(doc(db, "users", currentUser.uid), {
                     quizData: localDataString,
                     updatedAt: new Date()

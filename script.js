@@ -24,8 +24,6 @@ let editingQuiz = null;
 let editingWordId = null;
 let tempRawText = "";
 let currentTextAlign = 'center';
-
-// 先回エラーが発生した行インデックスの保持用配列
 let currentErrorLines = [];
 
 window.onload = function() {
@@ -36,16 +34,23 @@ window.onload = function() {
 function saveQuizzesToStorage() {
     const dataString = JSON.stringify(savedQuizzes);
    
-    // 1. まずは今まで通り、スマホ本体（ローカル）に保存
     localStorage.setItem('myQuizSets', dataString);
    
-    // 2. もしログインしていれば、クラウドにも自動で同期する
     if (window.syncToCloud) {
         window.syncToCloud(dataString);
     }
 }
 
 function generateId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); }
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 function loadQuizzesFromStorage() {
     const data = localStorage.getItem('myQuizSets');
@@ -116,7 +121,8 @@ function showScreen(screenId) {
         selectedWordIds = [];
         document.getElementById('qlToggleReorderBtn').textContent = '編集';
         document.getElementById('qlActionBar').style.display = 'none';
-        document.getElementById('qlSearchInput').value = ''; // 検索条件のクリア
+        document.getElementById('qlSearchInput').value = '';
+        document.getElementById('qlFilterPopup').style.display = 'none';
     }
 }
 
@@ -173,7 +179,7 @@ function renderQuizList() {
                 <div class="select-btn-wrapper">
                     <div class="select-round-btn ${isSelected ? 'active' : ''}"></div>
                 </div>
-                <span class="quiz-title-text" style="padding-right: 50px;">${quiz.title}</span>
+                <span class="quiz-title-text" style="padding-right: 50px;">${escapeHtml(quiz.title)}</span>
                 <div class="drag-handle">=</div>
             `;
             playBtn.onclick = (e) => {
@@ -192,7 +198,7 @@ function renderQuizList() {
             });
         } else {
             playBtn.innerHTML = `
-                <span class="quiz-title-text" style="padding-right: 50px;">${quiz.title}</span>
+                <span class="quiz-title-text" style="padding-right: 50px;">${escapeHtml(quiz.title)}</span>
                 <span class="quiz-count-text">${quiz.words.length}問</span>
             `;
             setupSwipeToDelete(playBtn, () => startQuizSettings(quiz));
@@ -362,7 +368,7 @@ document.getElementById('editQuizBtn').addEventListener('click', function() {
     updateAlignUI();
    
     tempRawText = editingQuiz.rawText || rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
-    currentErrorLines = []; // エラー状態の初期化
+    currentErrorLines = [];
     showScreen('editScreen');
 });
 
@@ -388,11 +394,11 @@ document.getElementById('saveEditBtn').addEventListener('click', function() {
     const parsed = parseRawText(tempRawText, delimiterInput);
     if (parsed.hasError) {
         alert('設定された区切り文字で区切られていない問題があります。');
-        currentErrorLines = parsed.errorLines; // エラー行を記憶
+        currentErrorLines = parsed.errorLines;
         return;
     }
 
-    currentErrorLines = []; // エラーなし
+    currentErrorLines = [];
 
     if (editingQuiz) {
         editingQuiz.title = finalTitle;
@@ -457,9 +463,8 @@ document.getElementById('openEditorBtn').addEventListener('click', () => {
     edBg.scrollTop = 0;
 });
 
-// 「<」ボタン押下時：エラー判定を一切行わず、入力内容を一時退避して元の画面に戻る
 document.getElementById('cancelEditorBtn').addEventListener('click', () => {
-    tempRawText = edTa.value; // 内容を一時退避
+    tempRawText = edTa.value;
     document.getElementById('fullScreenEditor').style.display = 'none';
     document.body.style.position = '';
     document.body.style.top = '';
@@ -488,15 +493,15 @@ function adjustScrollToCursor() {
     const cursorPos = edTa.selectionStart;
     const textBeforeCursor = edTa.value.substring(0, cursorPos);
     const currentLine = textBeforeCursor.split('\n').length;
-    const cursorY = currentLine * 32;
+    const cursorY = currentLine * 30;
     const visibleHeight = edTa.clientHeight;
     const currentScrollTop = edTa.scrollTop;
 
-    if (cursorY > currentScrollTop + visibleHeight - 64) {
-        edTa.scrollTop = cursorY - visibleHeight + 64;
+    if (cursorY > currentScrollTop + visibleHeight - 60) {
+        edTa.scrollTop = cursorY - visibleHeight + 60;
     }
-    else if (cursorY < currentScrollTop + 32) {
-        edTa.scrollTop = cursorY - 32;
+    else if (cursorY < currentScrollTop + 30) {
+        edTa.scrollTop = cursorY - 30;
     }
 }
 
@@ -534,6 +539,9 @@ document.getElementById('openQuestionListBtn').addEventListener('click', () => {
     isQlReorderMode = false;
     selectedWordIds = [];
     document.getElementById('qlFilterMistakeBtn').classList.remove('active');
+    document.getElementById('qlFilterCheck').style.visibility = 'hidden';
+    document.getElementById('qlFilterPopup').style.display = 'none';
+    document.getElementById('qlSearchInput').value = '';
     document.getElementById('qlToggleReorderBtn').textContent = '編集';
     document.getElementById('qlActionBar').style.display = 'none';
    
@@ -545,10 +553,24 @@ document.getElementById('qlHeaderBackBtn').addEventListener('click', () => {
     startQuizSettings(editingQuiz);
 });
 
-document.getElementById('qlFilterMistakeBtn').addEventListener('click', function() {
+document.getElementById('qlSearchInput').addEventListener('input', () => {
+    renderQuestionList();
+});
+
+document.getElementById('qlFilterMistakeBtn').addEventListener('click', function(e) {
+    e.stopPropagation();
+    const popup = document.getElementById('qlFilterPopup');
+    popup.style.display = (popup.style.display === 'none' || popup.style.display === '') ? 'block' : 'none';
+});
+
+document.getElementById('qlFilterMistakeOption').addEventListener('click', function(e) {
+    e.stopPropagation();
     isMistakeFilterMode = !isMistakeFilterMode;
+    const filterBtn = document.getElementById('qlFilterMistakeBtn');
+    const checkEl = document.getElementById('qlFilterCheck');
     if (isMistakeFilterMode) {
-        this.classList.add('active');
+        filterBtn.classList.add('active');
+        checkEl.style.visibility = 'visible';
         if (isQlReorderMode) {
             isQlReorderMode = false;
             selectedWordIds = [];
@@ -556,9 +578,18 @@ document.getElementById('qlFilterMistakeBtn').addEventListener('click', function
             document.getElementById('qlActionBar').style.display = 'none';
         }
     } else {
-        this.classList.remove('active');
+        filterBtn.classList.remove('active');
+        checkEl.style.visibility = 'hidden';
     }
     renderQuestionList();
+});
+
+document.addEventListener('click', function(e) {
+    const popup = document.getElementById('qlFilterPopup');
+    const filterBtn = document.getElementById('qlFilterMistakeBtn');
+    if (popup && popup.style.display === 'block' && !popup.contains(e.target) && !filterBtn.contains(e.target)) {
+        popup.style.display = 'none';
+    }
 });
 
 document.getElementById('qlToggleReorderBtn').addEventListener('click', function() {
@@ -587,6 +618,15 @@ function renderQuestionList() {
     if (isMistakeFilterMode) {
         displayWords = displayWords.filter(w => w.lastMistaked);
     }
+
+    const searchEl = document.getElementById('qlSearchInput');
+    const keyword = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    if (keyword !== '') {
+        displayWords = displayWords.filter(w =>
+            w.q.toLowerCase().includes(keyword) ||
+            w.a.some(ans => ans.toLowerCase().includes(keyword))
+        );
+    }
    
     if (displayWords.length === 0) {
         listDiv.innerHTML = '<p style="text-align:center; color:#888; margin-top: 60px;">該当する問題がありません。</p>';
@@ -609,9 +649,9 @@ function renderQuestionList() {
                 <div class="select-btn-wrapper">
                     <div class="select-round-btn ${isSelected ? 'active' : ''}"></div>
                 </div>
-                <span class="q-list-text q-text-q">${w.q.replace(/\\n|¥n/g, '<br>')}</span>
+                <span class="q-list-text q-text-q">${escapeHtml(w.q).replace(/\\n|¥n/g, '<br>')}</span>
                 <div class="q-list-div"></div>
-                <span class="q-list-text q-text-a">${w.a.join(' ')}</span>
+                <span class="q-list-text q-text-a">${escapeHtml(w.a.join(' '))}</span>
                 <div class="drag-handle">=</div>
             `;
 
@@ -633,9 +673,9 @@ function renderQuestionList() {
         } else {
             c.innerHTML = `
                 <span class="q-list-num">${originalIndex + 1}</span>
-                <span class="q-list-text q-text-q">${w.q.replace(/\\n|¥n/g, '<br>')}</span>
+                <span class="q-list-text q-text-q">${escapeHtml(w.q).replace(/\\n|¥n/g, '<br>')}</span>
                 <div class="q-list-div"></div>
-                <span class="q-list-text q-text-a">${w.a.join(' ')}</span>
+                <span class="q-list-text q-text-a">${escapeHtml(w.a.join(' '))}</span>
                 <button class="q-list-btn">></button>
             `;
            
@@ -1017,11 +1057,11 @@ function checkAnswer() {
     if (isCorrect) {
         overlay.textContent = '◯';
         overlay.style.color = 'rgba(76, 175, 80, 0.4)'; overlay.style.fontSize = '300px';
-        document.getElementById('correctAnswerDisplay').style.color = '#4CAF50';
+        document.getElementById('correctAnswerDisplay').style.color = '#85c1a5'; /*緑*/
     } else {
         overlay.textContent = '×';
         overlay.style.color = 'rgba(244, 67, 54, 0.4)'; overlay.style.fontSize = '600px';
-        document.getElementById('correctAnswerDisplay').style.color = '#f44336';
+        document.getElementById('correctAnswerDisplay').style.color = '#e54444'; /*赤*/
         mistakesThisRound.push({ q: currentWord.q, a: correctAnswers.join(', ') });
     }
    
@@ -1090,8 +1130,8 @@ function renderMistakes() {
     if (mistakesThisRound.length === 0) { c.style.display = 'none'; return; }
     c.style.display = 'block';
     mistakesThisRound.forEach(m => {
-        const safeQ = m.q.replace(/\\n|¥n/g, '<br>');
-        l.innerHTML += `<div class="mistake-item"><span class="mistake-q">${safeQ}</span><span class="mistake-a">${m.a}</span></div>`;
+        const safeQ = escapeHtml(m.q).replace(/\\n|¥n/g, '<br>');
+        l.innerHTML += `<div class="mistake-item"><span class="mistake-q">${safeQ}</span><span class="mistake-a">${escapeHtml(m.a)}</span></div>`;
     });
 }
 
@@ -1129,13 +1169,11 @@ document.getElementById('menuBtn').addEventListener('click', () => {
 
 document.getElementById('closeMenuBtn').addEventListener('click', () => {
     if (isMenuSubScreen) {
-        // サブ画面にいるときはトップメニューに戻る
         isMenuSubScreen = false;
         document.getElementById('authDetailsArea').style.display = 'none';
         document.getElementById('menuMainArea').style.display = 'block';
         document.getElementById('menuTitleSpan').textContent = 'メニュー';
     } else {
-        // ルートメニューにいるときはメニュー自体を閉じる
         document.getElementById('menuModal').style.display = 'none';
     }
 });

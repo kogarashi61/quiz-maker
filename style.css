@@ -224,7 +224,7 @@ input[type="text"], textarea {
     padding-bottom: 50vh;
 }
 .editor-bg { color: transparent; pointer-events: none; position: absolute; top: 0; left: 0; overflow: hidden; padding-bottom: 50vh;}
-.editor-bg-row { min-height: 32px; }
+.editor-bg-row { min-height: 30px; }
 .error-line { background-color: rgba(229, 68, 68, 0.2); margin: 0 -10px;}
 
 .editor-footer {
@@ -251,7 +251,68 @@ input[type="text"], textarea {
 /* =========================================================================
    5. 問題一覧画面の設定
 ========================================================================= */
-#questionListScreen { background: #f7f7f7; padding-bottom: 50px; }
+#questionListScreen { background: #f7f7f7; padding-top: 72px; padding-bottom: 50px; }
+#qlList { margin: 0 -12px; }
+.ql-fixed-header {
+    position: fixed; top: 0; left: 0; width: 100%;
+    background-color: #f7f7f7; z-index: 2000; box-sizing: border-box;
+}
+.ql-header-top {
+    display: flex; padding: 10px; background: #f7f7f7;
+    align-items: center; justify-content: space-between;
+}
+.ql-search-row {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; max-width: 500px; margin: 0 auto;
+    padding: 0 20px 10px; box-sizing: border-box;
+}
+.ql-search-box {
+    position: relative; flex: 1; display: flex; align-items: center;
+}
+.ql-search-icon {
+    position: absolute; left: 12px; width: 18px; height: 18px;
+    color: #888; pointer-events: none;
+}
+.ql-search-input {
+    width: 100%; height: 38px; padding: 0 14px 0 38px !important;
+    border: 2px solid #b0b0b0 !important; border-radius: 19px !important;
+    background-color: #fff; font-size: 15px !important; box-sizing: border-box;
+    outline: none;
+}
+.ql-filter-wrapper {
+    position: relative; flex-shrink: 0;
+}
+.ql-filter-btn {
+    width: 48px; height: 38px; padding: 0;
+    background-color: #fff; color: #888;
+    border: 2px solid #b0b0b0; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-sizing: border-box;
+}
+.ql-filter-btn.active {
+    background-color: #85c1a5; color: #fff; border-color: #85c1a5;
+}
+.ql-filter-icon {
+    width: 20px; height: 20px;
+}
+.ql-filter-popup {
+    position: absolute; top: calc(100% + 6px); right: 0;
+    background-color: #fff; border: 2px solid #b0b0b0; border-radius: 12px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12); z-index: 2100;
+    white-space: nowrap; overflow: hidden;
+}
+.ql-filter-option {
+    display: flex; align-items: center; gap: 6px;
+    background: #fff; color: #333; border: none; border-radius: 0;
+    padding: 10px 14px; font-size: 15px; width: 100%;
+    cursor: pointer; text-align: left; box-sizing: border-box;
+}
+.ql-filter-option:active {
+    background-color: #eee;
+}
+.ql-filter-check {
+    color: #85c1a5; font-weight: bold; font-size: 16px; line-height: 1;
+}
 .ql-item-wrapper {
     position: relative; display: flex; overflow: hidden; background: #fff;
     border: 1px solid #ccc; margin-bottom: -1px;
@@ -307,7 +368,7 @@ input[type="text"], textarea {
    6. クイズプレイ画面の動的パーツ設定
 ========================================================================= */
 #question { font-family: inherit; margin: 5px 0; color: #333; min-height: 20px; }
-.answer-display { font-size: 20px; font-weight: bold; color: #f44336; min-height: 22px; line-height: 22px; margin: -4px auto 4px; }
+.answer-display { font-size: 20px; font-weight: bold; color: #e54444; min-height: 22px; line-height: 22px; margin: -4px auto 4px; } /*赤*/
 .progress-display { font-size: 18px; color: #888; margin-bottom: 20px; font-weight: bold;}
 
 #submitBtn { display: block; margin: 0 auto; width: 50%; }
@@ -334,7 +395,7 @@ input[type="text"], textarea {
 .mistake-item { display: flex; justify-content: space-between; padding: 10px 4px; font-size: 14px; border-bottom: 1px solid #ccc; }
 .mistake-item:last-child { border-bottom: none; padding-bottom: 0; }
 .mistake-q { text-align: left; color: #333; }
-.mistake-a { text-align: right; color: #f44336; }
+.mistake-a { text-align: right; color: #e54444; } /*赤*/
 
 .modal-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0;
