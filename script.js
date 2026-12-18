@@ -447,6 +447,9 @@ const edBg = document.getElementById('editorBg');
 const edTa = document.getElementById('editorTextarea');
 
 let scrollPosition = 0;
+let hasEditorBgHighlight = false;
+let scrollSyncRafId = null;
+let cursorScrollRafId = null;
 
 document.getElementById('openEditorBtn').addEventListener('click', () => {
     edTa.value = tempRawText;
@@ -474,25 +477,56 @@ document.getElementById('cancelEditorBtn').addEventListener('click', () => {
 
 document.getElementById('scrollToTopBtn').addEventListener('click', () => {
     edTa.scrollTop = 0;
-    edBg.scrollTop = 0;
+    if (hasEditorBgHighlight) {
+        edBg.scrollTop = 0;
+    }
 });
 
 document.getElementById('scrollToBottomBtn').addEventListener('click', () => {
     edTa.scrollTop = edTa.scrollHeight;
-    edBg.scrollTop = edBg.scrollHeight;
+    if (hasEditorBgHighlight) {
+        edBg.scrollTop = edBg.scrollHeight;
+    }
 });
 
-edTa.addEventListener('input', () => syncEditorBackground([])); // 入力中はエラーを一旦クリア
-edTa.addEventListener('scroll', () => { edBg.scrollTop = edTa.scrollTop; edBg.scrollLeft = edTa.scrollLeft; });
+edTa.addEventListener('input', () => {
+    if (hasEditorBgHighlight) {
+        syncEditorBackground([]); // 入力中はエラーを一旦クリア（表示中のみ処理）
+    }
+    scheduleAdjustScrollToCursor();
+});
 
-edTa.addEventListener('input', adjustScrollToCursor);
-edTa.addEventListener('click', adjustScrollToCursor);
-edTa.addEventListener('keyup', adjustScrollToCursor);
+edTa.addEventListener('scroll', () => {
+    if (!hasEditorBgHighlight || scrollSyncRafId !== null) return;
+    scrollSyncRafId = requestAnimationFrame(() => {
+        edBg.scrollTop = edTa.scrollTop;
+        edBg.scrollLeft = edTa.scrollLeft;
+        scrollSyncRafId = null;
+    });
+}, { passive: true });
+
+edTa.addEventListener('click', scheduleAdjustScrollToCursor);
+edTa.addEventListener('keyup', scheduleAdjustScrollToCursor);
+
+function scheduleAdjustScrollToCursor() {
+    if (cursorScrollRafId !== null) {
+        cancelAnimationFrame(cursorScrollRafId);
+    }
+    cursorScrollRafId = requestAnimationFrame(() => {
+        cursorScrollRafId = null;
+        adjustScrollToCursor();
+    });
+}
 
 function adjustScrollToCursor() {
     const cursorPos = edTa.selectionStart;
-    const textBeforeCursor = edTa.value.substring(0, cursorPos);
-    const currentLine = textBeforeCursor.split('\n').length;
+    const text = edTa.value;
+    let currentLine = 1;
+    let idx = text.indexOf('\n');
+    while (idx !== -1 && idx < cursorPos) {
+        currentLine++;
+        idx = text.indexOf('\n', idx + 1);
+    }
     const cursorY = currentLine * 30;
     const visibleHeight = edTa.clientHeight;
     const currentScrollTop = edTa.scrollTop;
@@ -506,29 +540,35 @@ function adjustScrollToCursor() {
 }
 
 function syncEditorBackground(errorLines = []) {
-    let text = edTa.value;
-   
-    if (text === '') {
-        edBg.innerHTML = '';
-        edBg.scrollTop = 0;
-        edBg.scrollLeft = 0;
+    const text = edTa.value;
+
+    if (text === '' || errorLines.length === 0) {
+        if (hasEditorBgHighlight || edBg.innerHTML !== '') {
+            edBg.innerHTML = '';
+            edBg.scrollTop = 0;
+            edBg.scrollLeft = 0;
+        }
+        edBg.style.display = 'none';
+        hasEditorBgHighlight = false;
         return;
     }
 
+    const errorSet = new Set(errorLines);
     const textLines = text.split('\n');
-    let html = '';
-   
-    textLines.forEach((line, i) => {
-        const isError = errorLines.includes(i);
-        const cls = isError ? 'editor-bg-row error-line' : 'editor-bg-row';
-        let safeTxt = line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const htmlParts = new Array(textLines.length);
+
+    for (let i = 0; i < textLines.length; i++) {
+        const cls = errorSet.has(i) ? 'editor-bg-row error-line' : 'editor-bg-row';
+        let safeTxt = textLines[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         if (safeTxt === '') safeTxt = '<br>';
-        html += `<div class="${cls}">${safeTxt}</div>`;
-    });
-   
-    edBg.innerHTML = html;
+        htmlParts[i] = `<div class="${cls}">${safeTxt}</div>`;
+    }
+
+    edBg.style.display = '';
+    edBg.innerHTML = htmlParts.join('');
     edBg.scrollTop = edTa.scrollTop;
     edBg.scrollLeft = edTa.scrollLeft;
+    hasEditorBgHighlight = true;
 }
 
 /* =========================================================================
