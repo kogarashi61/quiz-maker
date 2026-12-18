@@ -448,7 +448,6 @@ const edTa = document.getElementById('editorTextarea');
 
 let scrollPosition = 0;
 let hasEditorBgHighlight = false;
-let scrollSyncRafId = null;
 let cursorScrollRafId = null;
 
 document.getElementById('openEditorBtn').addEventListener('click', () => {
@@ -497,12 +496,9 @@ edTa.addEventListener('input', () => {
 });
 
 edTa.addEventListener('scroll', () => {
-    if (!hasEditorBgHighlight || scrollSyncRafId !== null) return;
-    scrollSyncRafId = requestAnimationFrame(() => {
-        edBg.scrollTop = edTa.scrollTop;
-        edBg.scrollLeft = edTa.scrollLeft;
-        scrollSyncRafId = null;
-    });
+    if (!hasEditorBgHighlight) return;
+    edBg.scrollTop = edTa.scrollTop;
+    edBg.scrollLeft = edTa.scrollLeft;
 }, { passive: true });
 
 edTa.addEventListener('click', scheduleAdjustScrollToCursor);
@@ -527,15 +523,16 @@ function adjustScrollToCursor() {
         currentLine++;
         idx = text.indexOf('\n', idx + 1);
     }
-    const cursorY = currentLine * 30;
+    const lineHeight = 24;
+    const cursorY = currentLine * lineHeight;
     const visibleHeight = edTa.clientHeight;
     const currentScrollTop = edTa.scrollTop;
 
-    if (cursorY > currentScrollTop + visibleHeight - 60) {
-        edTa.scrollTop = cursorY - visibleHeight + 60;
+    if (cursorY > currentScrollTop + visibleHeight - lineHeight * 2) {
+        edTa.scrollTop = cursorY - visibleHeight + lineHeight * 2;
     }
-    else if (cursorY < currentScrollTop + 30) {
-        edTa.scrollTop = cursorY - 30;
+    else if (cursorY < currentScrollTop + lineHeight) {
+        edTa.scrollTop = cursorY - lineHeight;
     }
 }
 
