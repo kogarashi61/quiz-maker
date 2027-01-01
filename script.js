@@ -6,7 +6,7 @@ let currentQuizData = [];
 let originalQuizWords = [];
 
 let confTarget = 'all';
-let confOrder = 'seq';  
+let confOrder = 'seq';
 
 let currentIndex = 0;
 let isWaitingForNext = false;
@@ -22,26 +22,28 @@ let selectedWordIds = [];
 
 let editingQuiz = null;
 let editingWordId = null;
-let tempRawText = "";
+let tempRawText = '';
 let currentTextAlign = 'center';
 let currentErrorLines = [];
 
-window.onload = function() {
+window.onload = function () {
     loadQuizzesFromStorage();
     renderQuizList();
 };
 
 function saveQuizzesToStorage() {
     const dataString = JSON.stringify(savedQuizzes);
-   
+
     localStorage.setItem('myQuizSets', dataString);
-   
+
     if (window.syncToCloud) {
         window.syncToCloud(dataString);
     }
 }
 
-function generateId() { return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9); }
+function generateId() {
+    return 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+}
 
 function escapeHtml(str) {
     return String(str)
@@ -56,10 +58,10 @@ function loadQuizzesFromStorage() {
     const data = localStorage.getItem('myQuizSets');
     if (data) {
         savedQuizzes = JSON.parse(data);
-        savedQuizzes.forEach(q => {
+        savedQuizzes.forEach((q) => {
             if (q.delimiter === undefined) q.delimiter = '';
             if (q.textAlign === undefined) q.textAlign = 'center';
-            q.words.forEach(w => {
+            q.words.forEach((w) => {
                 if (!w.id) w.id = generateId();
                 if (w.lastMistaked === undefined) w.lastMistaked = false;
             });
@@ -83,11 +85,16 @@ function parseRawText(text, delimiter) {
         } else {
             parts = line.split(/[ \u3000\t]+/);
         }
-       
-        parts = parts.map(p => p.trim()).filter(p => p !== '');
+
+        parts = parts.map((p) => p.trim()).filter((p) => p !== '');
 
         if (parts.length >= 2) {
-            newWords.push({ id: generateId(), q: parts[0], a: parts.slice(1), lastMistaked: false });
+            newWords.push({
+                id: generateId(),
+                q: parts[0],
+                a: parts.slice(1),
+                lastMistaked: false,
+            });
         } else {
             hasError = true;
             errorLines.push(i);
@@ -96,19 +103,25 @@ function parseRawText(text, delimiter) {
     return { words: newWords, hasError, errorLines };
 }
 
-function rebuildRawText(words, delimiter, oldRawText = "") {
+function rebuildRawText(words, delimiter, oldRawText = '') {
     let sep = delimiter;
     if (!sep) {
         const fwCount = (oldRawText.match(/ /g) || []).length;
         const hwCount = (oldRawText.match(/ /g) || []).length;
-        sep = (fwCount > 0 && fwCount >= hwCount) ? ' ' : ' ';
+        sep = fwCount > 0 && fwCount >= hwCount ? ' ' : ' ';
     }
-    return words.map(w => `${w.q}${sep}${w.a.join(sep)}`).join('\n');
+    return words.map((w) => `${w.q}${sep}${w.a.join(sep)}`).join('\n');
 }
 
 function showScreen(screenId) {
-    ['homeScreen', 'editScreen', 'quizScreen', 'questionListScreen', 'singleWordEditScreen'].forEach(id => {
-        document.getElementById(id).style.display = (id === screenId) ? 'block' : 'none';
+    [
+        'homeScreen',
+        'editScreen',
+        'quizScreen',
+        'questionListScreen',
+        'singleWordEditScreen',
+    ].forEach((id) => {
+        document.getElementById(id).style.display = id === screenId ? 'block' : 'none';
     });
     if (screenId !== 'homeScreen') {
         isReorderMode = false;
@@ -129,9 +142,9 @@ function showScreen(screenId) {
 /* =========================================================================
    2. クイズ一覧画面の処理（ホーム画面）
 ========================================================================= */
-document.getElementById('createNewBtn').addEventListener('click', function() {
+document.getElementById('createNewBtn').addEventListener('click', function () {
     editingQuiz = null;
-    tempRawText = "";
+    tempRawText = '';
     currentErrorLines = [];
     document.getElementById('editTitle').value = '';
     document.getElementById('editDelimiter').value = '';
@@ -142,7 +155,7 @@ document.getElementById('createNewBtn').addEventListener('click', function() {
     showScreen('editScreen');
 });
 
-document.getElementById('toggleReorderBtn').addEventListener('click', function() {
+document.getElementById('toggleReorderBtn').addEventListener('click', function () {
     isReorderMode = !isReorderMode;
     selectedQuizIds = [];
     if (isReorderMode) {
@@ -160,11 +173,12 @@ function renderQuizList() {
     listDiv.innerHTML = '';
 
     if (savedQuizzes.length === 0) {
-        listDiv.innerHTML = '<p style="text-align:center; color:#888;">クイズがありません。<br>左下の＋ボタンから作成してください。</p>';
+        listDiv.innerHTML =
+            '<p style="text-align:center; color:#888;">クイズがありません。<br>左下の＋ボタンから作成してください。</p>';
         return;
     }
 
-    savedQuizzes.forEach(quiz => {
+    savedQuizzes.forEach((quiz) => {
         const container = document.createElement('div');
         container.className = 'quiz-item-container';
         container.dataset.id = quiz.id;
@@ -209,7 +223,7 @@ function renderQuizList() {
         deleteBtn.textContent = '削除';
         deleteBtn.onclick = () => {
             if (confirm(`「${quiz.title}」を削除しますか？`)) {
-                savedQuizzes = savedQuizzes.filter(q => q.id !== quiz.id);
+                savedQuizzes = savedQuizzes.filter((q) => q.id !== quiz.id);
                 saveQuizzesToStorage();
                 renderQuizList();
             }
@@ -222,9 +236,12 @@ function renderQuizList() {
 }
 
 document.getElementById('bulkDeleteQuizBtn').onclick = () => {
-    if (selectedQuizIds.length === 0) { alert('選択されていません。'); return; }
+    if (selectedQuizIds.length === 0) {
+        alert('選択されていません。');
+        return;
+    }
     if (confirm(`選択した ${selectedQuizIds.length} 件のクイズリストを削除しますか？`)) {
-        savedQuizzes = savedQuizzes.filter(q => !selectedQuizIds.includes(q.id));
+        savedQuizzes = savedQuizzes.filter((q) => !selectedQuizIds.includes(q.id));
         saveQuizzesToStorage();
         selectedQuizIds = [];
         isReorderMode = false;
@@ -235,16 +252,21 @@ document.getElementById('bulkDeleteQuizBtn').onclick = () => {
 };
 
 document.getElementById('bulkCopyQuizBtn').onclick = () => {
-    if (selectedQuizIds.length === 0) { alert('選択されていません。'); return; }
-   
-    selectedQuizIds.forEach(id => {
-        const target = savedQuizzes.find(q => q.id === id);
+    if (selectedQuizIds.length === 0) {
+        alert('選択されていません。');
+        return;
+    }
+
+    selectedQuizIds.forEach((id) => {
+        const target = savedQuizzes.find((q) => q.id === id);
         if (target) {
             const newQuiz = JSON.parse(JSON.stringify(target));
             newQuiz.id = generateId();
-            newQuiz.title = newQuiz.title + " - コピー";
+            newQuiz.title = newQuiz.title + ' - コピー';
             newQuiz.progress = null;
-            newQuiz.words.forEach(w => { w.id = generateId(); });
+            newQuiz.words.forEach((w) => {
+                w.id = generateId();
+            });
             savedQuizzes.unshift(newQuiz);
         }
     });
@@ -261,50 +283,85 @@ document.getElementById('bulkCopyQuizBtn').onclick = () => {
    3. スワイプ削除 ＆ ドラッグ＆ドロップ機能
 ========================================================================= */
 function setupSwipeToDelete(btn, onClickCallback) {
-    let startX = 0, currentX = 0, isRevealed = false, isMoved = false;
-    const hStart = e => { startX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX; currentX = startX; isMoved = false; };
-    const hMove = e => {
+    let startX = 0,
+        currentX = 0,
+        isRevealed = false,
+        isMoved = false;
+    const hStart = (e) => {
+        startX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
+        currentX = startX;
+        isMoved = false;
+    };
+    const hMove = (e) => {
         if (startX === 0) return;
         currentX = e.type.includes('mouse') ? e.pageX : e.touches[0].pageX;
         let diff = currentX - startX;
         if (Math.abs(diff) > 10) isMoved = true;
         if (isRevealed && diff > 0 && diff < 80) btn.style.transform = `translateX(${diff - 80}px)`;
-        else if (!isRevealed && diff < 0 && diff > -80) btn.style.transform = `translateX(${diff}px)`;
+        else if (!isRevealed && diff < 0 && diff > -80)
+            btn.style.transform = `translateX(${diff}px)`;
     };
     const hEnd = () => {
         if (startX === 0) return;
         let diff = currentX - startX;
-        if (!isRevealed && diff < -30) { btn.style.transform = 'translateX(-80px)'; isRevealed = true; }
-        else if (isRevealed && diff > 30) { btn.style.transform = 'translateX(0px)'; isRevealed = false; }
-        else { btn.style.transform = isRevealed ? 'translateX(-80px)' : 'translateX(0px)'; }
+        if (!isRevealed && diff < -30) {
+            btn.style.transform = 'translateX(-80px)';
+            isRevealed = true;
+        } else if (isRevealed && diff > 30) {
+            btn.style.transform = 'translateX(0px)';
+            isRevealed = false;
+        } else {
+            btn.style.transform = isRevealed ? 'translateX(-80px)' : 'translateX(0px)';
+        }
         startX = 0;
     };
-    btn.addEventListener('mousedown', hStart); btn.addEventListener('mousemove', hMove);
-    btn.addEventListener('mouseup', hEnd); btn.addEventListener('mouseleave', hEnd);
-    btn.addEventListener('touchstart', hStart, { passive: true }); btn.addEventListener('touchmove', hMove, { passive: true });
-    btn.addEventListener('touchend', hEnd); btn.addEventListener('touchcancel', hEnd);
+    btn.addEventListener('mousedown', hStart);
+    btn.addEventListener('mousemove', hMove);
+    btn.addEventListener('mouseup', hEnd);
+    btn.addEventListener('mouseleave', hEnd);
+    btn.addEventListener('touchstart', hStart, { passive: true });
+    btn.addEventListener('touchmove', hMove, { passive: true });
+    btn.addEventListener('touchend', hEnd);
+    btn.addEventListener('touchcancel', hEnd);
     btn.onclick = () => {
         if (isMoved) return;
-        if (isRevealed) { btn.style.transform = 'translateX(0px)'; isRevealed = false; return; }
+        if (isRevealed) {
+            btn.style.transform = 'translateX(0px)';
+            isRevealed = false;
+            return;
+        }
         onClickCallback();
     };
 }
 
 function makeDraggable(handle, container, listDiv, onUpdate) {
-    let startY=0, initialTop=0, placeholder=null, scrollInterval=null;
-    const stopScroll = () => { if(scrollInterval){clearInterval(scrollInterval);scrollInterval=null;} };
+    let startY = 0,
+        initialTop = 0,
+        placeholder = null,
+        scrollInterval = null;
+    const stopScroll = () => {
+        if (scrollInterval) {
+            clearInterval(scrollInterval);
+            scrollInterval = null;
+        }
+    };
     const checkCollision = () => {
-        const items = [...listDiv.querySelectorAll('.quiz-item-container:not(.placeholder), .ql-item-wrapper:not(.placeholder)')];
-        items.forEach(item => {
+        const items = [
+            ...listDiv.querySelectorAll(
+                '.quiz-item-container:not(.placeholder), .ql-item-wrapper:not(.placeholder)',
+            ),
+        ];
+        items.forEach((item) => {
             if (item === container) return;
-            const r1 = item.getBoundingClientRect(), r2 = container.getBoundingClientRect();
-            if (r2.top + r2.height/2 > r1.top && r2.top < r1.top + r1.height/2) {
+            const r1 = item.getBoundingClientRect(),
+                r2 = container.getBoundingClientRect();
+            if (r2.top + r2.height / 2 > r1.top && r2.top < r1.top + r1.height / 2) {
                 if (placeholder.nextSibling === item) listDiv.insertBefore(item, placeholder);
                 else listDiv.insertBefore(placeholder, item);
             }
         });
     };
-    const onStart = e => {
+    const onStart = (e) => {
         if (e.type === 'touchstart') e.preventDefault();
         startY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
         const rect = container.getBoundingClientRect();
@@ -312,25 +369,55 @@ function makeDraggable(handle, container, listDiv, onUpdate) {
         placeholder.className = container.className + ' placeholder';
         placeholder.style.height = `${rect.height}px`;
         container.parentNode.insertBefore(placeholder, container);
-        Object.assign(container.style, { position:'fixed', zIndex:'1000', width:`${rect.width}px`, opacity:'0.9', top:`${rect.top}px`, left:`${rect.left}px`, boxShadow:'0 5px 15px rgba(0,0,0,0.2)'});
+        Object.assign(container.style, {
+            position: 'fixed',
+            zIndex: '1000',
+            width: `${rect.width}px`,
+            opacity: '0.9',
+            top: `${rect.top}px`,
+            left: `${rect.left}px`,
+            boxShadow: '0 5px 15px rgba(0,0,0,0.2)',
+        });
         initialTop = rect.top;
-        document.addEventListener('mousemove', onMove, {passive:false}); document.addEventListener('touchmove', onMove, {passive:false});
-        document.addEventListener('mouseup', onEnd); document.addEventListener('touchend', onEnd);
+        document.addEventListener('mousemove', onMove, { passive: false });
+        document.addEventListener('touchmove', onMove, { passive: false });
+        document.addEventListener('mouseup', onEnd);
+        document.addEventListener('touchend', onEnd);
     };
-    const onMove = e => {
+    const onMove = (e) => {
         e.preventDefault();
         let cy = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
         container.style.top = `${initialTop + (cy - startY)}px`;
         checkCollision();
-        if (cy < 80) { if(!scrollInterval) scrollInterval = setInterval(()=>{window.scrollBy(0,-10); checkCollision();},20); }
-        else if (window.innerHeight - cy < 80) { if(!scrollInterval) scrollInterval = setInterval(()=>{window.scrollBy(0,10); checkCollision();},20); }
-        else stopScroll();
+        if (cy < 80) {
+            if (!scrollInterval)
+                scrollInterval = setInterval(() => {
+                    window.scrollBy(0, -10);
+                    checkCollision();
+                }, 20);
+        } else if (window.innerHeight - cy < 80) {
+            if (!scrollInterval)
+                scrollInterval = setInterval(() => {
+                    window.scrollBy(0, 10);
+                    checkCollision();
+                }, 20);
+        } else stopScroll();
     };
     const onEnd = () => {
         stopScroll();
-        document.removeEventListener('mousemove', onMove); document.removeEventListener('touchmove', onMove);
-        document.removeEventListener('mouseup', onEnd); document.removeEventListener('touchend', onEnd);
-        Object.assign(container.style, { position:'', zIndex:'', top:'', left:'', width:'', opacity:'', boxShadow:'' });
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('mouseup', onEnd);
+        document.removeEventListener('touchend', onEnd);
+        Object.assign(container.style, {
+            position: '',
+            zIndex: '',
+            top: '',
+            left: '',
+            width: '',
+            opacity: '',
+            boxShadow: '',
+        });
         if (placeholder && placeholder.parentNode) {
             placeholder.parentNode.insertBefore(container, placeholder);
             placeholder.parentNode.removeChild(placeholder);
@@ -338,58 +425,84 @@ function makeDraggable(handle, container, listDiv, onUpdate) {
         onUpdate();
     };
     handle.addEventListener('mousedown', onStart);
-    handle.addEventListener('touchstart', onStart, {passive:false});
+    handle.addEventListener('touchstart', onStart, { passive: false });
 }
 
 function updateOrderFromDOM(listId, arrayRef) {
     const listDiv = document.getElementById(listId);
-    const newOrderIds = [...listDiv.querySelectorAll('.quiz-item-container, .ql-item-wrapper')].map(el => el.dataset.id);
+    const newOrderIds = [...listDiv.querySelectorAll('.quiz-item-container, .ql-item-wrapper')].map(
+        (el) => el.dataset.id,
+    );
     const newArr = [];
-    newOrderIds.forEach(id => {
-        const item = arrayRef.find(q => q.id === id);
+    newOrderIds.forEach((id) => {
+        const item = arrayRef.find((q) => q.id === id);
         if (item) newArr.push(item);
     });
-    if (arrayRef === savedQuizzes) { savedQuizzes = newArr; saveQuizzesToStorage(); }
-    if (arrayRef === editingQuiz?.words) { editingQuiz.words = newArr; editingQuiz.rawText = rebuildRawText(newArr, editingQuiz.delimiter, editingQuiz.rawText); saveQuizzesToStorage(); }
+    if (arrayRef === savedQuizzes) {
+        savedQuizzes = newArr;
+        saveQuizzesToStorage();
+    }
+    if (arrayRef === editingQuiz?.words) {
+        editingQuiz.words = newArr;
+        editingQuiz.rawText = rebuildRawText(newArr, editingQuiz.delimiter, editingQuiz.rawText);
+        saveQuizzesToStorage();
+    }
 }
 
 /* =========================================================================
    4. クイズ編集画面の処理
 ========================================================================= */
-document.getElementById('editQuizBtn').addEventListener('click', function() {
+document.getElementById('editQuizBtn').addEventListener('click', function () {
     document.getElementById('editTitle').value = editingQuiz.title;
     document.getElementById('editDelimiter').value = editingQuiz.delimiter || '';
-   
+
     const fSize = editingQuiz.fontSize || 30;
     document.getElementById('editFontSize').value = fSize;
     document.getElementById('fontSizeDisplay').textContent = fSize;
-   
+
     currentTextAlign = editingQuiz.textAlign || 'center';
     updateAlignUI();
-   
-    tempRawText = editingQuiz.rawText || rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
+
+    tempRawText =
+        editingQuiz.rawText ||
+        rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
     currentErrorLines = [];
     showScreen('editScreen');
 });
 
-document.getElementById('editFontSize').addEventListener('input', function() { document.getElementById('fontSizeDisplay').textContent = this.value; });
+document.getElementById('editFontSize').addEventListener('input', function () {
+    document.getElementById('fontSizeDisplay').textContent = this.value;
+});
 
-document.getElementById('alignLeftBtn').onclick = () => { currentTextAlign = 'left'; updateAlignUI(); };
-document.getElementById('alignCenterBtn').onclick = () => { currentTextAlign = 'center'; updateAlignUI(); };
-document.getElementById('alignRightBtn').onclick = () => { currentTextAlign = 'right'; updateAlignUI(); };
+document.getElementById('alignLeftBtn').onclick = () => {
+    currentTextAlign = 'left';
+    updateAlignUI();
+};
+document.getElementById('alignCenterBtn').onclick = () => {
+    currentTextAlign = 'center';
+    updateAlignUI();
+};
+document.getElementById('alignRightBtn').onclick = () => {
+    currentTextAlign = 'right';
+    updateAlignUI();
+};
 
 function updateAlignUI() {
     document.getElementById('alignLeftBtn').classList.toggle('active', currentTextAlign === 'left');
-    document.getElementById('alignCenterBtn').classList.toggle('active', currentTextAlign === 'center');
-    document.getElementById('alignRightBtn').classList.toggle('active', currentTextAlign === 'right');
+    document
+        .getElementById('alignCenterBtn')
+        .classList.toggle('active', currentTextAlign === 'center');
+    document
+        .getElementById('alignRightBtn')
+        .classList.toggle('active', currentTextAlign === 'right');
 }
 
-document.getElementById('saveEditBtn').addEventListener('click', function() {
+document.getElementById('saveEditBtn').addEventListener('click', function () {
     const titleInput = document.getElementById('editTitle').value;
     const finalTitle = titleInput !== '' ? titleInput : '無題のクイズ';
     const delimiterInput = document.getElementById('editDelimiter').value;
     const fSize = parseInt(document.getElementById('editFontSize').value, 10);
-   
+
     // 「保存する」が押されたタイミングのみで厳格なエラー判定を行う
     const parsed = parseRawText(tempRawText, delimiterInput);
     if (parsed.hasError) {
@@ -405,15 +518,15 @@ document.getElementById('saveEditBtn').addEventListener('click', function() {
         editingQuiz.fontSize = fSize;
         editingQuiz.delimiter = delimiterInput;
         editingQuiz.textAlign = currentTextAlign;
-       
+
         const oldWordsMap = {};
-        editingQuiz.words.forEach(w => {
+        editingQuiz.words.forEach((w) => {
             const key = w.q + w.a.join('');
             if (!oldWordsMap[key]) oldWordsMap[key] = [];
             oldWordsMap[key].push(w);
         });
-       
-        editingQuiz.words = parsed.words.map(nw => {
+
+        editingQuiz.words = parsed.words.map((nw) => {
             const key = nw.q + nw.a.join('');
             if (oldWordsMap[key] && oldWordsMap[key].length > 0) {
                 const oldWord = oldWordsMap[key].shift();
@@ -426,16 +539,23 @@ document.getElementById('saveEditBtn').addEventListener('click', function() {
         originalQuizWords = editingQuiz.words;
     } else {
         savedQuizzes.unshift({
-            id: generateId(), title: finalTitle, rawText: tempRawText,
-            words: parsed.words, fontSize: fSize, delimiter: delimiterInput, textAlign: currentTextAlign, progress: null
+            id: generateId(),
+            title: finalTitle,
+            rawText: tempRawText,
+            words: parsed.words,
+            fontSize: fSize,
+            delimiter: delimiterInput,
+            textAlign: currentTextAlign,
+            progress: null,
         });
     }
     saveQuizzesToStorage();
     renderQuizList();
-    showScreen('homeScreen'); window.scrollTo(0,0);
+    showScreen('homeScreen');
+    window.scrollTo(0, 0);
 });
 
-document.getElementById('cancelEditBtn').addEventListener('click', function() {
+document.getElementById('cancelEditBtn').addEventListener('click', function () {
     if (editingQuiz) showScreen('quizScreen');
     else showScreen('homeScreen');
 });
@@ -460,7 +580,7 @@ document.getElementById('openEditorBtn').addEventListener('click', () => {
     document.body.style.position = 'fixed';
     document.body.style.top = `-${scrollPosition}px`;
     document.body.style.width = '100%';
-   
+
     edTa.scrollTop = 0;
     edBg.scrollTop = 0;
 });
@@ -495,11 +615,15 @@ edTa.addEventListener('input', () => {
     scheduleAdjustScrollToCursor();
 });
 
-edTa.addEventListener('scroll', () => {
-    if (!hasEditorBgHighlight) return;
-    edBg.scrollTop = edTa.scrollTop;
-    edBg.scrollLeft = edTa.scrollLeft;
-}, { passive: true });
+edTa.addEventListener(
+    'scroll',
+    () => {
+        if (!hasEditorBgHighlight) return;
+        edBg.scrollTop = edTa.scrollTop;
+        edBg.scrollLeft = edTa.scrollLeft;
+    },
+    { passive: true },
+);
 
 edTa.addEventListener('click', scheduleAdjustScrollToCursor);
 edTa.addEventListener('keyup', scheduleAdjustScrollToCursor);
@@ -530,8 +654,7 @@ function adjustScrollToCursor() {
 
     if (cursorY > currentScrollTop + visibleHeight - lineHeight * 2) {
         edTa.scrollTop = cursorY - visibleHeight + lineHeight * 2;
-    }
-    else if (cursorY < currentScrollTop + lineHeight) {
+    } else if (cursorY < currentScrollTop + lineHeight) {
         edTa.scrollTop = cursorY - lineHeight;
     }
 }
@@ -556,7 +679,10 @@ function syncEditorBackground(errorLines = []) {
 
     for (let i = 0; i < textLines.length; i++) {
         const cls = errorSet.has(i) ? 'editor-bg-row error-line' : 'editor-bg-row';
-        let safeTxt = textLines[i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let safeTxt = textLines[i]
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
         if (safeTxt === '') safeTxt = '<br>';
         htmlParts[i] = `<div class="${cls}">${safeTxt}</div>`;
     }
@@ -581,7 +707,7 @@ document.getElementById('openQuestionListBtn').addEventListener('click', () => {
     document.getElementById('qlSearchInput').value = '';
     document.getElementById('qlToggleReorderBtn').textContent = '編集';
     document.getElementById('qlActionBar').style.display = 'none';
-   
+
     renderQuestionList();
     showScreen('questionListScreen');
 });
@@ -594,13 +720,14 @@ document.getElementById('qlSearchInput').addEventListener('input', () => {
     renderQuestionList();
 });
 
-document.getElementById('qlFilterMistakeBtn').addEventListener('click', function(e) {
+document.getElementById('qlFilterMistakeBtn').addEventListener('click', function (e) {
     e.stopPropagation();
     const popup = document.getElementById('qlFilterPopup');
-    popup.style.display = (popup.style.display === 'none' || popup.style.display === '') ? 'block' : 'none';
+    popup.style.display =
+        popup.style.display === 'none' || popup.style.display === '' ? 'block' : 'none';
 });
 
-document.getElementById('qlFilterMistakeOption').addEventListener('click', function(e) {
+document.getElementById('qlFilterMistakeOption').addEventListener('click', function (e) {
     e.stopPropagation();
     isMistakeFilterMode = !isMistakeFilterMode;
     const filterBtn = document.getElementById('qlFilterMistakeBtn');
@@ -621,15 +748,20 @@ document.getElementById('qlFilterMistakeOption').addEventListener('click', funct
     renderQuestionList();
 });
 
-document.addEventListener('click', function(e) {
+document.addEventListener('click', function (e) {
     const popup = document.getElementById('qlFilterPopup');
     const filterBtn = document.getElementById('qlFilterMistakeBtn');
-    if (popup && popup.style.display === 'block' && !popup.contains(e.target) && !filterBtn.contains(e.target)) {
+    if (
+        popup &&
+        popup.style.display === 'block' &&
+        !popup.contains(e.target) &&
+        !filterBtn.contains(e.target)
+    ) {
         popup.style.display = 'none';
     }
 });
 
-document.getElementById('qlToggleReorderBtn').addEventListener('click', function() {
+document.getElementById('qlToggleReorderBtn').addEventListener('click', function () {
     if (isMistakeFilterMode) {
         alert('絞り込み中は編集できません。');
         return;
@@ -651,27 +783,29 @@ function renderQuestionList() {
     listDiv.innerHTML = '';
 
     let displayWords = editingQuiz.words;
-   
+
     if (isMistakeFilterMode) {
-        displayWords = displayWords.filter(w => w.lastMistaked);
+        displayWords = displayWords.filter((w) => w.lastMistaked);
     }
 
     const searchEl = document.getElementById('qlSearchInput');
     const keyword = searchEl ? searchEl.value.trim().toLowerCase() : '';
     if (keyword !== '') {
-        displayWords = displayWords.filter(w =>
-            w.q.toLowerCase().includes(keyword) ||
-            w.a.some(ans => ans.toLowerCase().includes(keyword))
+        displayWords = displayWords.filter(
+            (w) =>
+                w.q.toLowerCase().includes(keyword) ||
+                w.a.some((ans) => ans.toLowerCase().includes(keyword)),
         );
     }
-   
+
     if (displayWords.length === 0) {
-        listDiv.innerHTML = '<p style="text-align:center; color:#888; margin-top: 60px;">該当する問題がありません。</p>';
+        listDiv.innerHTML =
+            '<p style="text-align:center; color:#888; margin-top: 60px;">該当する問題がありません。</p>';
         return;
     }
 
     displayWords.forEach((w) => {
-        const originalIndex = editingQuiz.words.findIndex(orig => orig.id === w.id);
+        const originalIndex = editingQuiz.words.findIndex((orig) => orig.id === w.id);
 
         const wrapper = document.createElement('div');
         wrapper.className = 'ql-item-wrapper';
@@ -715,16 +849,20 @@ function renderQuestionList() {
                 <span class="q-list-text q-text-a">${escapeHtml(w.a.join(' '))}</span>
                 <button class="q-list-btn">></button>
             `;
-           
+
             setupSwipeToDelete(c, () => openSingleEdit(w));
-           
+
             const deleteBtn = document.createElement('button');
             deleteBtn.className = 'delete-btn';
             deleteBtn.textContent = '削除';
             deleteBtn.onclick = () => {
                 if (confirm(`この問題を削除しますか？`)) {
-                    editingQuiz.words = editingQuiz.words.filter(item => item.id !== w.id);
-                    editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
+                    editingQuiz.words = editingQuiz.words.filter((item) => item.id !== w.id);
+                    editingQuiz.rawText = rebuildRawText(
+                        editingQuiz.words,
+                        editingQuiz.delimiter,
+                        editingQuiz.rawText,
+                    );
                     originalQuizWords = editingQuiz.words;
                     saveQuizzesToStorage();
                     renderQuestionList();
@@ -733,7 +871,7 @@ function renderQuestionList() {
             };
             wrapper.appendChild(deleteBtn);
         }
-       
+
         wrapper.appendChild(c);
         listDiv.appendChild(wrapper);
     });
@@ -741,21 +879,21 @@ function renderQuestionList() {
 
 function autoResizeTextarea(el) {
     el.style.height = 'auto';
-    const borderHeight = (el.offsetHeight - el.clientHeight) || 4;
-    el.style.height = (el.scrollHeight + borderHeight) + 'px';
+    const borderHeight = el.offsetHeight - el.clientHeight || 4;
+    el.style.height = el.scrollHeight + borderHeight + 'px';
 }
 
 function openSingleEdit(word) {
     editingWordId = word.id;
     const qInput = document.getElementById('singleQInput');
     const aInput = document.getElementById('singleAInput');
-   
+
     qInput.value = word.q;
     const sep = editingQuiz.delimiter ? editingQuiz.delimiter : ' ';
     aInput.value = word.a.join(sep);
-   
+
     showScreen('singleWordEditScreen');
-   
+
     const resizeBoth = () => {
         autoResizeTextarea(qInput);
         autoResizeTextarea(aInput);
@@ -768,57 +906,89 @@ function openSingleEdit(word) {
     });
 }
 
-document.getElementById('singleQInput').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') { e.preventDefault(); }
+document.getElementById('singleQInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+    }
 });
 
-document.getElementById('singleAInput').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') { e.preventDefault(); }
+document.getElementById('singleAInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+    }
 });
 
-document.getElementById('singleQInput').addEventListener('input', function() {
-    if (/[\r\n]/.test(this.value)) { this.value = this.value.replace(/[\r\n]/g, ''); }
+document.getElementById('singleQInput').addEventListener('input', function () {
+    if (/[\r\n]/.test(this.value)) {
+        this.value = this.value.replace(/[\r\n]/g, '');
+    }
     autoResizeTextarea(this);
 
     if (!editingQuiz) return;
     const delim = editingQuiz.delimiter || '';
     if (delim) {
-        if (this.value.includes(delim)) { this.value = this.value.split(delim).join(''); }
+        if (this.value.includes(delim)) {
+            this.value = this.value.split(delim).join('');
+        }
     } else {
-        if (/[ \u3000\t]/.test(this.value)) { this.value = this.value.replace(/[ \u3000\t]/g, ''); }
+        if (/[ \u3000\t]/.test(this.value)) {
+            this.value = this.value.replace(/[ \u3000\t]/g, '');
+        }
     }
 });
 
-document.getElementById('singleAInput').addEventListener('input', function() {
-    if (/[\r\n]/.test(this.value)) { this.value = this.value.replace(/[\r\n]/g, ''); }
+document.getElementById('singleAInput').addEventListener('input', function () {
+    if (/[\r\n]/.test(this.value)) {
+        this.value = this.value.replace(/[\r\n]/g, '');
+    }
     autoResizeTextarea(this);
 });
 
 document.getElementById('saveSingleEditBtn').addEventListener('click', () => {
     const q = document.getElementById('singleQInput').value.trim();
     const aRaw = document.getElementById('singleAInput').value.trim();
-   
-    if (!q || !aRaw) { alert('問題と解答を入力してください。'); return; }
-   
-    const delim = editingQuiz.delimiter || '';
-   
-    if (delim) {
-        if (q.includes(delim)) { alert(`問題文に区切り文字「${delim}」は使用できません。`); return; }
-    } else {
-        if (/[ \u3000\t]/.test(q)) { alert('問題文に区切り文字（スペース）は使用できません。'); return; }
-    }
-   
-    let aArr;
-    if (delim) {
-        aArr = aRaw.split(delim).map(s => s.trim()).filter(s => s !== '');
-    } else {
-        aArr = aRaw.split(/[ \u3000\t]+/).map(s => s.trim()).filter(s => s !== '');
+
+    if (!q || !aRaw) {
+        alert('問題と解答を入力してください。');
+        return;
     }
 
-    const target = editingQuiz.words.find(w => w.id === editingWordId);
+    const delim = editingQuiz.delimiter || '';
+
+    if (delim) {
+        if (q.includes(delim)) {
+            alert(`問題文に区切り文字「${delim}」は使用できません。`);
+            return;
+        }
+    } else {
+        if (/[ \u3000\t]/.test(q)) {
+            alert('問題文に区切り文字（スペース）は使用できません。');
+            return;
+        }
+    }
+
+    let aArr;
+    if (delim) {
+        aArr = aRaw
+            .split(delim)
+            .map((s) => s.trim())
+            .filter((s) => s !== '');
+    } else {
+        aArr = aRaw
+            .split(/[ \u3000\t]+/)
+            .map((s) => s.trim())
+            .filter((s) => s !== '');
+    }
+
+    const target = editingQuiz.words.find((w) => w.id === editingWordId);
     if (target) {
-        target.q = q; target.a = aArr;
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
+        target.q = q;
+        target.a = aArr;
+        editingQuiz.rawText = rebuildRawText(
+            editingQuiz.words,
+            editingQuiz.delimiter,
+            editingQuiz.rawText,
+        );
         originalQuizWords = editingQuiz.words;
         saveQuizzesToStorage();
         renderQuizList();
@@ -827,17 +997,26 @@ document.getElementById('saveSingleEditBtn').addEventListener('click', () => {
     showScreen('questionListScreen');
 });
 
-document.getElementById('cancelSingleEditBtn').addEventListener('click', () => { showScreen('questionListScreen'); });
+document.getElementById('cancelSingleEditBtn').addEventListener('click', () => {
+    showScreen('questionListScreen');
+});
 
 document.getElementById('bulkDeleteWordBtn').onclick = () => {
-    if (selectedWordIds.length === 0) { alert('選択されていません。'); return; }
+    if (selectedWordIds.length === 0) {
+        alert('選択されていません。');
+        return;
+    }
     if (confirm(`選択した ${selectedWordIds.length} 問の問題を削除しますか？`)) {
-        editingQuiz.words = editingQuiz.words.filter(w => !selectedWordIds.includes(w.id));
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
+        editingQuiz.words = editingQuiz.words.filter((w) => !selectedWordIds.includes(w.id));
+        editingQuiz.rawText = rebuildRawText(
+            editingQuiz.words,
+            editingQuiz.delimiter,
+            editingQuiz.rawText,
+        );
         originalQuizWords = editingQuiz.words;
         saveQuizzesToStorage();
         renderQuizList();
-       
+
         selectedWordIds = [];
         isQlReorderMode = false;
         document.getElementById('qlToggleReorderBtn').textContent = '編集';
@@ -848,13 +1027,19 @@ document.getElementById('bulkDeleteWordBtn').onclick = () => {
 
 let currentBulkMode = '';
 document.getElementById('bulkMoveWordBtn').onclick = () => {
-    if (selectedWordIds.length === 0) { alert('選択されていません。'); return; }
+    if (selectedWordIds.length === 0) {
+        alert('選択されていません。');
+        return;
+    }
     currentBulkMode = 'move';
     openMoveModal();
 };
 
 document.getElementById('bulkCopyMoveWordBtn').onclick = () => {
-    if (selectedWordIds.length === 0) { alert('選択されていません。'); return; }
+    if (selectedWordIds.length === 0) {
+        alert('選択されていません。');
+        return;
+    }
     currentBulkMode = 'copymove';
     openMoveModal();
 };
@@ -863,10 +1048,10 @@ function openMoveModal() {
     const modal = document.getElementById('moveModal');
     const targetList = document.getElementById('moveTargetList');
     targetList.innerHTML = '';
-   
-    savedQuizzes.forEach(quiz => {
+
+    savedQuizzes.forEach((quiz) => {
         if (currentBulkMode === 'move' && quiz.id === editingQuiz.id) return;
-       
+
         const targetDelim = quiz.delimiter || '';
         const currentDelim = editingQuiz.delimiter || '';
         if (targetDelim !== currentDelim) return;
@@ -874,12 +1059,15 @@ function openMoveModal() {
         const btn = document.createElement('button');
         btn.className = 'move-target-item-btn';
         btn.textContent = quiz.title;
-        btn.onclick = () => { executeBulkMove(quiz.id); };
+        btn.onclick = () => {
+            executeBulkMove(quiz.id);
+        };
         targetList.appendChild(btn);
     });
 
-    if(targetList.innerHTML === '') {
-        targetList.innerHTML = '<p style="color:#888; text-align:center; font-size:14px;">移動可能なクイズリストがありません。</p>';
+    if (targetList.innerHTML === '') {
+        targetList.innerHTML =
+            '<p style="color:#888; text-align:center; font-size:14px;">移動可能なクイズリストがありません。</p>';
     }
     modal.style.display = 'flex';
 }
@@ -889,15 +1077,18 @@ document.getElementById('closeMoveModalBtn').onclick = () => {
 };
 
 function executeBulkMove(targetQuizId) {
-    const targetQuiz = savedQuizzes.find(q => q.id === targetQuizId);
+    const targetQuiz = savedQuizzes.find((q) => q.id === targetQuizId);
     if (!targetQuiz) return;
 
-    const movingWords = editingQuiz.words.filter(w => selectedWordIds.includes(w.id));
+    const movingWords = editingQuiz.words.filter((w) => selectedWordIds.includes(w.id));
 
-    movingWords.forEach(w => {
+    movingWords.forEach((w) => {
         if (currentBulkMode === 'copymove') {
             targetQuiz.words.push({
-                id: generateId(), q: w.q, a: [...w.a], lastMistaked: false
+                id: generateId(),
+                q: w.q,
+                a: [...w.a],
+                lastMistaked: false,
             });
         } else {
             targetQuiz.words.push(w);
@@ -907,8 +1098,12 @@ function executeBulkMove(targetQuizId) {
     targetQuiz.rawText = rebuildRawText(targetQuiz.words, targetQuiz.delimiter, targetQuiz.rawText);
 
     if (currentBulkMode === 'move') {
-        editingQuiz.words = editingQuiz.words.filter(w => !selectedWordIds.includes(w.id));
-        editingQuiz.rawText = rebuildRawText(editingQuiz.words, editingQuiz.delimiter, editingQuiz.rawText);
+        editingQuiz.words = editingQuiz.words.filter((w) => !selectedWordIds.includes(w.id));
+        editingQuiz.rawText = rebuildRawText(
+            editingQuiz.words,
+            editingQuiz.delimiter,
+            editingQuiz.rawText,
+        );
     }
 
     originalQuizWords = editingQuiz.words;
@@ -916,12 +1111,12 @@ function executeBulkMove(targetQuizId) {
     renderQuizList();
 
     document.getElementById('moveModal').style.display = 'none';
-   
+
     selectedWordIds = [];
     isQlReorderMode = false;
     document.getElementById('qlToggleReorderBtn').textContent = '編集';
     document.getElementById('qlActionBar').style.display = 'none';
-   
+
     renderQuestionList();
     alert('処理が完了しました。');
 }
@@ -933,9 +1128,9 @@ function startQuizSettings(quiz) {
     editingQuiz = quiz;
     originalQuizWords = quiz.words;
     document.getElementById('quizTitle').textContent = quiz.title;
-   
+
     updateSettingsUI();
-   
+
     if (quiz.progress && quiz.words.length > 0) {
         document.getElementById('resumeArea').style.display = 'block';
     } else {
@@ -950,21 +1145,26 @@ function startQuizSettings(quiz) {
     document.getElementById('modeSelectArea').style.display = 'block';
     document.getElementById('quizBoxArea').style.display = 'none';
     document.getElementById('quizControls').style.display = 'none';
-   
+
     showScreen('quizScreen');
 }
 
 function updateSettingsUI() {
-    document.getElementById('targetAllBtn').className = confTarget === 'all' ? 'toggle-btn active' : 'toggle-btn';
-    document.getElementById('targetMistakeBtn').className = confTarget === 'mistake' ? 'toggle-btn active' : 'toggle-btn';
-   
-    const mistakeCount = originalQuizWords.filter(w => w.lastMistaked).length;
+    document.getElementById('targetAllBtn').className =
+        confTarget === 'all' ? 'toggle-btn active' : 'toggle-btn';
+    document.getElementById('targetMistakeBtn').className =
+        confTarget === 'mistake' ? 'toggle-btn active' : 'toggle-btn';
+
+    const mistakeCount = originalQuizWords.filter((w) => w.lastMistaked).length;
     const tMistakeBtn = document.getElementById('targetMistakeBtn');
-   
+
     tMistakeBtn.textContent = '間違えた問題';
     if (mistakeCount === 0) {
         tMistakeBtn.disabled = true;
-        if (confTarget === 'mistake') { confTarget = 'all'; updateSettingsUI(); }
+        if (confTarget === 'mistake') {
+            confTarget = 'all';
+            updateSettingsUI();
+        }
     } else {
         tMistakeBtn.disabled = false;
     }
@@ -980,18 +1180,32 @@ function updateSettingsUI() {
         startBtn.style.cursor = 'pointer';
     }
 
-    document.getElementById('orderSeqBtn').className = confOrder === 'seq' ? 'toggle-btn active' : 'toggle-btn';
-    document.getElementById('orderRandBtn').className = confOrder === 'rand' ? 'toggle-btn active' : 'toggle-btn';
+    document.getElementById('orderSeqBtn').className =
+        confOrder === 'seq' ? 'toggle-btn active' : 'toggle-btn';
+    document.getElementById('orderRandBtn').className =
+        confOrder === 'rand' ? 'toggle-btn active' : 'toggle-btn';
 }
 
-document.getElementById('targetAllBtn').onclick = () => { confTarget = 'all'; updateSettingsUI(); };
-document.getElementById('targetMistakeBtn').onclick = () => { confTarget = 'mistake'; updateSettingsUI(); };
-document.getElementById('orderSeqBtn').onclick = () => { confOrder = 'seq'; updateSettingsUI(); };
-document.getElementById('orderRandBtn').onclick = () => { confOrder = 'rand'; updateSettingsUI(); };
+document.getElementById('targetAllBtn').onclick = () => {
+    confTarget = 'all';
+    updateSettingsUI();
+};
+document.getElementById('targetMistakeBtn').onclick = () => {
+    confTarget = 'mistake';
+    updateSettingsUI();
+};
+document.getElementById('orderSeqBtn').onclick = () => {
+    confOrder = 'seq';
+    updateSettingsUI();
+};
+document.getElementById('orderRandBtn').onclick = () => {
+    confOrder = 'rand';
+    updateSettingsUI();
+};
 
 document.getElementById('resetMistakesBtn').onclick = () => {
     if (confirm('間違えた問題の記録をリセットしますか？')) {
-        editingQuiz.words.forEach(w => w.lastMistaked = false);
+        editingQuiz.words.forEach((w) => (w.lastMistaked = false));
         saveQuizzesToStorage();
         updateSettingsUI();
     }
@@ -1006,18 +1220,24 @@ document.getElementById('startQuizBtn').onclick = () => {
     if (originalQuizWords.length === 0) return;
 
     editingQuiz.progress = null;
-    let targetWords = confTarget === 'all' ? [...originalQuizWords] : originalQuizWords.filter(w => w.lastMistaked);
+    let targetWords =
+        confTarget === 'all'
+            ? [...originalQuizWords]
+            : originalQuizWords.filter((w) => w.lastMistaked);
     if (confOrder === 'rand') targetWords = shuffleArray(targetWords);
-   
+
     currentQuizData = targetWords;
-    currentIndex = 0; mistakesThisRound = [];
+    currentIndex = 0;
+    mistakesThisRound = [];
     beginQuizUI();
 };
 
 document.getElementById('resumeQuizBtn').onclick = () => {
     const p = editingQuiz.progress;
-    currentQuizData = p.quizDataIds.map(id => originalQuizWords.find(w => w.id === id)).filter(Boolean);
-    if(currentQuizData.length === 0) {
+    currentQuizData = p.quizDataIds
+        .map((id) => originalQuizWords.find((w) => w.id === id))
+        .filter(Boolean);
+    if (currentQuizData.length === 0) {
         alert('再開するデータがありません。');
         return;
     }
@@ -1032,11 +1252,11 @@ function beginQuizUI() {
     document.getElementById('quizControls').style.display = 'flex';
     document.getElementById('mistakeContainer').style.display = 'none';
     document.getElementById('resultStats').style.display = 'none';
-   
+
     document.getElementById('question').style.display = 'block';
     document.getElementById('resultHeader').style.display = 'none';
     document.getElementById('resultTotalCountDisplay').style.display = 'none';
-   
+
     const quizBox = document.getElementById('quizBoxArea');
     const mistakeContainer = document.getElementById('mistakeContainer');
     quizBox.appendChild(mistakeContainer);
@@ -1046,7 +1266,7 @@ function beginQuizUI() {
     document.getElementById('restartBtn').style.display = 'none';
     document.getElementById('endQuizBtn').style.display = 'block';
     document.getElementById('backBtn').style.display = 'none';
-   
+
     const qEl = document.getElementById('question');
     qEl.style.fontSize = `${editingQuiz.fontSize || 30}px`;
     qEl.style.textAlign = editingQuiz.textAlign || 'center';
@@ -1055,12 +1275,13 @@ function beginQuizUI() {
 
 function showQuestion() {
     isWaitingForNext = false;
-    document.getElementById('progressDisplay').textContent = `${currentIndex + 1} / ${currentQuizData.length}`;
-   
+    document.getElementById('progressDisplay').textContent =
+        `${currentIndex + 1} / ${currentQuizData.length}`;
+
     const qText = currentQuizData[currentIndex].q.replace(/\\n/g, '\n');
     document.getElementById('question').innerText = qText;
-   
-    document.getElementById('answerInput').value = '';  
+
+    document.getElementById('answerInput').value = '';
     document.getElementById('correctAnswerDisplay').textContent = '';
     document.getElementById('submitBtn').textContent = '答える';
     document.getElementById('answerInput').focus();
@@ -1068,9 +1289,9 @@ function showQuestion() {
 
 function saveProgress() {
     editingQuiz.progress = {
-        quizDataIds: currentQuizData.map(w => w.id),
+        quizDataIds: currentQuizData.map((w) => w.id),
         nextIndex: currentIndex + 1,
-        mistakesThisRound: mistakesThisRound
+        mistakesThisRound: mistakesThisRound,
     };
     saveQuizzesToStorage();
 }
@@ -1090,18 +1311,20 @@ function checkAnswer() {
     const overlay = document.getElementById('overlayMark');
 
     currentWord.lastMistaked = !isCorrect;
-   
+
     if (isCorrect) {
         overlay.textContent = '◯';
-        overlay.style.color = 'rgba(76, 175, 80, 0.4)'; overlay.style.fontSize = '300px';
+        overlay.style.color = 'rgba(76, 175, 80, 0.4)';
+        overlay.style.fontSize = '300px';
         document.getElementById('correctAnswerDisplay').style.color = '#85c1a5'; /*緑*/
     } else {
         overlay.textContent = '×';
-        overlay.style.color = 'rgba(244, 67, 54, 0.4)'; overlay.style.fontSize = '600px';
+        overlay.style.color = 'rgba(244, 67, 54, 0.4)';
+        overlay.style.fontSize = '600px';
         document.getElementById('correctAnswerDisplay').style.color = '#e54444'; /*赤*/
         mistakesThisRound.push({ q: currentWord.q, a: correctAnswers.join(', ') });
     }
-   
+
     overlay.classList.add('show-mark');
     clearTimeout(markTimeout);
     markTimeout = setTimeout(() => overlay.classList.remove('show-mark'), 1000);
@@ -1109,23 +1332,27 @@ function checkAnswer() {
     document.getElementById('correctAnswerDisplay').textContent = correctAnswers.join(', ');
 
     isWaitingForNext = true;
-    document.getElementById('submitBtn').textContent = (currentIndex === currentQuizData.length - 1) ? '結果を見る' : '次へ';
-   
+    document.getElementById('submitBtn').textContent =
+        currentIndex === currentQuizData.length - 1 ? '結果を見る' : '次へ';
+
     saveProgress();
     document.getElementById('answerInput').focus();
 }
 
 function finishQuiz() {
-    const answeredCount = Math.min(isWaitingForNext ? currentIndex + 1 : currentIndex, currentQuizData.length);
+    const answeredCount = Math.min(
+        isWaitingForNext ? currentIndex + 1 : currentIndex,
+        currentQuizData.length,
+    );
     const isFullyCompleted = answeredCount >= currentQuizData.length;
 
     if (isFullyCompleted) {
         editingQuiz.progress = null;
     } else {
         editingQuiz.progress = {
-            quizDataIds: currentQuizData.map(w => w.id),
+            quizDataIds: currentQuizData.map((w) => w.id),
             nextIndex: answeredCount,
-            mistakesThisRound: mistakesThisRound
+            mistakesThisRound: mistakesThisRound,
         };
     }
     saveQuizzesToStorage();
@@ -1133,17 +1360,20 @@ function finishQuiz() {
     document.getElementById('question').style.display = 'none';
     document.getElementById('resultHeader').style.display = 'block';
     document.getElementById('resultTotalCountDisplay').style.display = 'block';
-    document.getElementById('resultTotalCountDisplay').textContent = `全${currentQuizData.length}問`;
-   
+    document.getElementById('resultTotalCountDisplay').textContent =
+        `全${currentQuizData.length}問`;
+
     document.getElementById('progressDisplay').textContent = '';
-   
+
     const wrong = mistakesThisRound.length;
     const right = answeredCount - wrong;
- 
-    document.getElementById('correctCountDisplay').textContent = `正解：${right} / ${answeredCount}`;
-    document.getElementById('incorrectCountDisplay').textContent = `不正解：${wrong} / ${answeredCount}`;
+
+    document.getElementById('correctCountDisplay').textContent =
+        `正解：${right} / ${answeredCount}`;
+    document.getElementById('incorrectCountDisplay').textContent =
+        `不正解：${wrong} / ${answeredCount}`;
     document.getElementById('resultStats').style.display = 'block';
-   
+
     document.getElementById('answerInput').style.display = 'none';
     document.getElementById('submitBtn').style.display = 'none';
     document.getElementById('correctAnswerDisplay').textContent = '';
@@ -1164,31 +1394,48 @@ function renderMistakes() {
     const c = document.getElementById('mistakeContainer');
     const l = document.getElementById('mistakeList');
     l.innerHTML = '';
-    if (mistakesThisRound.length === 0) { c.style.display = 'none'; return; }
+    if (mistakesThisRound.length === 0) {
+        c.style.display = 'none';
+        return;
+    }
     c.style.display = 'block';
-    mistakesThisRound.forEach(m => {
+    mistakesThisRound.forEach((m) => {
         const safeQ = escapeHtml(m.q).replace(/\\n|¥n/g, '<br>');
         l.innerHTML += `<div class="mistake-item"><span class="mistake-q">${safeQ}</span><span class="mistake-a">${escapeHtml(m.a)}</span></div>`;
     });
 }
 
 document.getElementById('endQuizBtn').addEventListener('click', finishQuiz);
-document.getElementById('submitBtn').addEventListener('mousedown', e => e.preventDefault());
+document.getElementById('submitBtn').addEventListener('mousedown', (e) => e.preventDefault());
 document.getElementById('submitBtn').addEventListener('click', checkAnswer);
-document.getElementById('answerInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); }});
+document.getElementById('answerInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        checkAnswer();
+    }
+});
 
 document.getElementById('restartBtn').addEventListener('click', () => {
     editingQuiz.progress = null;
-    let targetWords = confTarget === 'all' ? [...originalQuizWords] : originalQuizWords.filter(w => w.lastMistaked);
-    if (targetWords.length === 0) { alert('間違えた問題がありません。'); startQuizSettings(editingQuiz); return; }
+    let targetWords =
+        confTarget === 'all'
+            ? [...originalQuizWords]
+            : originalQuizWords.filter((w) => w.lastMistaked);
+    if (targetWords.length === 0) {
+        alert('間違えた問題がありません。');
+        startQuizSettings(editingQuiz);
+        return;
+    }
     if (confOrder === 'rand') targetWords = shuffleArray(targetWords);
     currentQuizData = targetWords;
-    currentIndex = 0; mistakesThisRound = [];
+    currentIndex = 0;
+    mistakesThisRound = [];
     beginQuizUI();
 });
 
 document.getElementById('backBtn').addEventListener('click', () => {
-    renderQuizList(); showScreen('homeScreen');
+    renderQuizList();
+    showScreen('homeScreen');
 });
 
 /* =========================================================================
